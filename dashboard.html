@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retail Insight — Dashboard Sederhana</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#0d0f14; --bg2:#12151c; --bg3:#181c26;
+  --border: rgba(255,255,255,0.08);
+  --text:#e8eaf0; --text2:#8b91a8; --text3:#555e78;
+  --accent:#4f8ef7; --accent2:#00d4aa; --accent3:#ff6b6b; --accent4:#ffc952;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);
+  font-size:14px;min-height:100vh;padding:32px 24px 60px;
+}
+.wrap{max-width:1080px;margin:0 auto}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;letter-spacing:-.5px}
+.logo span{color:var(--accent)}
+.header-meta{display:flex;align-items:center;gap:10px}
+.date-pill{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:6px 14px;font-size:12px;font-family:'DM Mono',monospace;color:var(--text2)}
+.refresh-btn{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:6px 16px;font-size:12px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;transition:opacity .2s}
+.refresh-btn:hover{opacity:.85}
+.refresh-btn:disabled{opacity:.5;cursor:default}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-card.c1::before{background:var(--accent)}
+.kpi-card.c2::before{background:var(--accent2)}
+.kpi-card.c3::before{background:var(--accent4)}
+.kpi-card.c4::before{background:var(--accent3)}
+.kpi-label{font-size:10.5px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.06em;margin-bottom:8px}
+.kpi-value{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;letter-spacing:-.5px}
+.kpi-delta{font-size:11px;margin-top:6px;color:var(--text2)}
+.kpi-delta.up{color:var(--accent2)}
+.kpi-delta.down{color:var(--accent3)}
+
+/* CARDS / CHARTS */
+.row{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;margin-bottom:12px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:8px}
+.card-title{font-family:'Syne',sans-serif;font-weight:600;font-size:13px}
+.card-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.chart-wrap{position:relative;height:230px}
+
+/* TABLE */
+.tbl-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin-top:12px}
+.tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border);margin-top:14px}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--bg3);padding:9px 14px;font-size:10.5px;font-family:'DM Mono',monospace;color:var(--text3);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid var(--border)}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--bg3)}
+tbody td{padding:10px 14px;font-size:13px;white-space:nowrap}
+.rank-badge{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-family:'DM Mono',monospace}
+.rank-1{background:rgba(255,201,82,.15);color:var(--accent4)}
+.rank-2{background:rgba(139,145,168,.12);color:var(--text2)}
+.rank-3{background:rgba(205,127,50,.12);color:#cd7f32}
+.rank-n{background:var(--bg3);color:var(--text3)}
+.status-pill{display:inline-block;padding:2px 9px;border-radius:12px;font-size:10px;font-family:'DM Mono',monospace}
+.s-hot{background:rgba(0,212,170,.1);color:var(--accent2);border:1px solid rgba(0,212,170,.2)}
+.s-up{background:rgba(79,142,247,.1);color:var(--accent);border:1px solid rgba(79,142,247,.2)}
+.s-flat{background:rgba(139,145,168,.1);color:var(--text2);border:1px solid var(--border)}
+
+footer{text-align:center;margin-top:24px;font-size:11px;color:var(--text3)}
+
+@media(max-width:800px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">Retail<span>Insight</span></div>
+    <div class="header-meta">
+      <div class="date-pill">Jan – Mar 2025</div>
+      <button class="refresh-btn" onclick="refreshAll()">↻ Refresh</button>
+    </div>
+  </header>
+
+  <!-- KPI -->
+  <div class="kpi-grid">
+    <div class="kpi-card c1">
+      <div class="kpi-label">TOTAL PENJUALAN</div>
+      <div class="kpi-value">Rp 482 jt</div>
+      <div class="kpi-delta up">▲ 14.3% vs bulan lalu</div>
+    </div>
+    <div class="kpi-card c2">
+      <div class="kpi-label">TOTAL TRANSAKSI</div>
+      <div class="kpi-value">4.820</div>
+      <div class="kpi-delta up">▲ 8.7% vs bulan lalu</div>
+    </div>
+    <div class="kpi-card c3">
+      <div class="kpi-label">AVG BASKET SIZE</div>
+      <div class="kpi-value">Rp 99rb</div>
+      <div class="kpi-delta up">▲ 5.1%</div>
+    </div>
+    <div class="kpi-card c4">
+      <div class="kpi-label">PRODUK AKTIF</div>
+      <div class="kpi-value">24</div>
+      <div class="kpi-delta down">▼ 2 discontinue</div>
+    </div>
+  </div>
+
+  <!-- REVENUE + TOP PRODUCTS -->
+  <div class="row">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Revenue Harian</div>
+          <div class="card-sub">30 hari terakhir</div>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="revenueChart" role="img" aria-label="Revenue harian 30 hari terakhir"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Top 5 Produk</div>
+          <div class="card-sub">berdasarkan total nilai</div>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="donutChart" role="img" aria-label="Distribusi top 5 produk"></canvas></div>
+    </div>
+  </div>
+
+  <!-- RISING TABLE -->
+  <div class="tbl-card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">Produk Bertumbuh Paling Cepat</div>
+        <div class="card-sub">berdasarkan pertumbuhan penjualan bulan ini</div>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>PRODUK</th><th>GROWTH</th><th>STATUS</th>
+        </tr></thead>
+        <tbody id="risingTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>RetailInsight · data diperbarui otomatis</footer>
+</div>
+
+<script>
+const PRODUCTS=["Kopi Susu Sachet","Mie Instan Goreng","Snack Keripik","Teh Celup Premium","Kecap Manis 250ml"];
+const COLORS=["#4f8ef7","#00d4aa","#ff6b6b","#ffc952","#a78bfa"];
+const tickColor="#555e78";
+function darkGrid(a=0.1){return `rgba(255,255,255,${a})`}
+
+// dummy 30-day revenue series
+function genRevenue(days=30){
+  const dates=[]; const base=new Date(2025,2,1);
+  let v=12000;
+  const vals=[];
+  for(let i=0;i<days;i++){
+    const d=new Date(base); d.setDate(d.getDate()+i);
+    dates.push(d.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}));
+    v=Math.max(4000,v*(0.9+Math.random()*0.25));
+    vals.push(Math.round(v));
+  }
+  return {dates,vals};
+}
+const rev=genRevenue();
+
+const rising=[
+  {name:"Kopi Susu Sachet",growth:87.4},
+  {name:"Mie Instan Goreng",growth:61.2},
+  {name:"Teh Celup Premium",growth:43.7},
+  {name:"Kecap Manis 250ml",growth:28.9},
+  {name:"Snack Keripik",growth:16.3}
+];
+
+function buildRevenueChart(){
+  new Chart(document.getElementById('revenueChart'),{
+    type:'bar',
+    data:{labels:rev.dates,datasets:[{
+      data:rev.vals,
+      backgroundColor:'rgba(79,142,247,0.28)',
+      borderColor:'#4f8ef7',borderWidth:1.5,borderRadius:3
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`Rp ${c.raw.toLocaleString('id-ID')} rb`}}},
+      scales:{
+        x:{ticks:{color:tickColor,font:{size:9},maxTicksLimit:8,autoSkip:true},grid:{display:false}},
+        y:{ticks:{color:tickColor,font:{size:10},callback:v=>v+'rb'},grid:{color:darkGrid()}}
+      }
+    }
+  });
+}
+
+function buildDonutChart(){
+  const vals=[128,109,88,71,58];
+  new Chart(document.getElementById('donutChart'),{
+    type:'doughnut',
+    data:{labels:PRODUCTS,datasets:[{data:vals,backgroundColor:COLORS,borderColor:'#0d0f14',borderWidth:3,hoverOffset:6}]},
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'68%',
+      plugins:{
+        legend:{position:'bottom',labels:{color:'#8b91a8',font:{size:10.5},boxWidth:9,padding:10}},
+        tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw.toLocaleString('id-ID')} rb`}}
+      }
+    }
+  });
+}
+
+function buildRisingTable(){
+  const max=Math.max(...rising.map(r=>r.growth));
+  document.getElementById('risingTbody').innerHTML=rising.map((r,i)=>{
+    const rank=i<3?['rank-1','rank-2','rank-3'][i]:'rank-n';
+    const badge=r.growth>60?'s-hot':r.growth>30?'s-up':'s-flat';
+    const label=r.growth>60?'🔥 Hot':r.growth>30?'↑ Rising':'= Stabil';
+    return `<tr>
+      <td><span class="rank-badge ${rank}">${i+1}</span></td>
+      <td style="font-weight:500;font-family:'Syne',sans-serif">${r.name}</td>
+      <td style="font-family:'DM Mono',monospace;color:var(--accent2)">+${r.growth}%</td>
+      <td><span class="status-pill ${badge}">${label}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function refreshAll(){
+  const btn=document.querySelector('.refresh-btn');
+  btn.textContent='↻ Loading...'; btn.disabled=true;
+  setTimeout(()=>{
+    btn.textContent='↻ Refresh'; btn.disabled=false;
+  },600);
+}
+
+window.addEventListener('load',()=>{
+  buildRevenueChart();
+  buildDonutChart();
+  buildRisingTable();
+});
+</script>
+</body>
+</html>
